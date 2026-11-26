@@ -5921,8 +5921,13 @@ Note the use of the ~let~ to decide whether I use the ~grep~ or ~rg~
       (progn
         (setq grep-program ripgrep)
         (setq xref-search-program 'ripgrep)
-        (setq grep-template (format "%s -nH --null -e <R> <F>" ripgrep)))
-    (error "You need to install RIPGREP"))
+        (setq grep-template (format
+                             "%s %s -nH --null -e <R> <F>"
+                             ripgrep
+                             (if grep-use-headings
+                                 "--heading"
+                               "--no-heading"))))
+    (message "You may want to install RIPGREP"))
 
   (add-hook 'grep-mode #'prot-common-truncate-lines-silently))
 #+end_src
@@ -10317,11 +10322,13 @@ most potent I have ever used ([[#h:33151014-3621-4be6-9185-aacc34ee2d2c][Overvie
 
 ;;;; Message composition (`message')
 
+  (setq message-generate-new-buffers 'unique)
+  (setq message-generate-headers-first t)
   (add-hook 'message-setup-hook #'message-sort-headers)
 
   (setq mail-user-agent 'message-user-agent
         message-mail-user-agent t) ; use `mail-user-agent'
-  (setq mail-header-separator "--text follows this line--")
+  (setq mail-header-separator "--message body below--")
   (setq message-elide-ellipsis "\n> [... %l lines elided]\n")
   (setq compose-mail-user-agent-warnings nil)
   (setq message-signature "Protesilaos\nhttps://protesilaos.com\n"
@@ -10331,28 +10338,13 @@ most potent I have ever used ([[#h:33151014-3621-4be6-9185-aacc34ee2d2c][Overvie
                                              "> Date: %a, %e %b %Y %T %z\n"
                                              ">")
         message-ignored-cited-headers "") ; default is "." for all headers
+
   (setq message-confirm-send nil)
+  (setq message-allow-no-recipients 'never)
   (setq message-kill-buffer-on-exit t)
   ;; (add-to-list 'mm-body-charset-encoding-alist '(utf-8 . base64))
   (setq message-forward-as-mime t)
-  (setq message-wide-reply-confirm-recipients nil)
-
-  (defun prot/message-copy-body ()
-    "Copy the body of the current message buffer."
-    (interactive)
-    (save-excursion
-      (let ((beginning (message-goto-body))
-            (end (progn
-                   (message-goto-signature)
-                   (forward-line -2)
-                   (point))))
-        (kill-new (buffer-substring-no-properties beginning end))
-        (message "Copied the body of the current message buffer")
-        (setq this-command 'kill-ring-save))))
-
-  (with-eval-after-load 'message
-    ;; Override `message-insert-signature'.
-    (define-key message-mode-map (kbd "C-c C-w") #'prot/message-copy-body)))
+  (setq message-wide-reply-confirm-recipients nil))
 #+end_src
 
 *** The =prot-emacs-email.el= integration with Dired for email attachments (~gnus-dired-mode~)
@@ -10386,12 +10378,13 @@ numerous accoutrements.
 :END:
 
 As I explain in the [[#h:33151014-3621-4be6-9185-aacc34ee2d2c][Overview of my email setup (~mbsync~, ~msmtp~, mail indexer, and MUA)]],
-I have used the external ~msmtp~ program to handle email sending, else to
-set up the Mail Transfer Agent (MTA). With ~msmtp~ and a compatibility
-package installed (~msmtp-mta~ on Arch Linux and Debian), the standard ~sendmail~
-executable becomes a symlink to the ~msmtp~ program. My ~msmtp~ setup
-worked fine for a long time until my outgoing messages started getting
-rejected as spam. Here is the Emacs part I used to have:
+I have in previous years used the external ~msmtp~ program to handle
+email sending, else to set up the Mail Transfer Agent (MTA). With
+~msmtp~ and a compatibility package installed (~msmtp-mta~ on Arch
+Linux and Debian), the standard ~sendmail~ executable becomes a
+symlink to the ~msmtp~ program. My ~msmtp~ setup worked fine for a
+long time until my outgoing messages started getting rejected as spam.
+Here is the Emacs part I used to have:
 
 #+begin_example emacs-lisp
 (use-package sendmail
@@ -10407,24 +10400,24 @@ rejected as spam. Here is the Emacs part I used to have:
         message-sendmail-envelope-from 'header))
 #+end_example
 
-I have not been able to determine the exact cause of my troubles with
-spam, but it seems that not relying on ~msmtp~ fixes the problem. So
-the following code block is how I do it now. What I liked about the
-~msmtp~ approach as opposed to what I have now is that I did not have
-to specify any login credentials in Emacs and could, in principle,
-define distinct authentication methods for different email accounts.
-Whereas the following is for single-account setups, even though we can
-technically make it work with more of them via hooks and custom
-functions.
+The problems with spam never went away, even after I switched away
+from ~msmtp~. What I have now, as of late 2026, involves the ~lieer~
+package and its ~gmi~ executable ([[#h:3b6f434c-a9c3-4bfa-8a40-157d7f00b99a][The GMail setup with ~lieer~ and ~notmuch~]]).
 
 #+begin_src emacs-lisp :tangle "prot-emacs-modules/prot-emacs-email.el"
 ;;;; `sendmail' (mail transfer agent)
 (prot-emacs-configure
   (with-eval-after-load 'message
-    (setq send-mail-function #'smtpmail-send-it)
-    (setq smtpmail-smtp-server "mail.gandi.net")
-    (setq smtpmail-smtp-service 587)
-    (setq smtpmail-stream-type 'starttls)))
+    (if (executable-find "gmi")
+        (setq send-mail-function #'message-send-mail-with-sendmail
+              sendmail-program (executable-find "gmi")
+              message-send-mail-function #'message-send-mail-with-sendmail
+              message-sendmail-extra-arguments '("send" "-q" "-t" "-C" "/home/prot/.mail/workspace")
+              message-sendmail-f-is-evil t)
+      (setq send-mail-function #'smtpmail-send-it
+            smtpmail-smtp-server "mail.gandi.net"
+            smtpmail-smtp-service 587
+            smtpmail-stream-type 'starttls))))
 #+end_src
 
 *** The =prot-emacs-email.el= loading of the email client and call to ~provide~
@@ -10499,20 +10492,13 @@ we need to specify (i) who we are and (ii) where should sent mail be
 directed to. This is what the user options ~notmuch-identities~ and
 ~notmuch-fcc-dirs~ are about.
 
-Notice that I use the ~prot-common-auth-get-field~ function, which
-reads data from my encrypted =~/.authinfo.gpg= file ([[#h:24f17614-ee3d-4cd1-bbe3-f53e4f39c281][The =prot-emacs-email.el= basic settings (including =authinfo=)]]).
-In =prot-common.el=, I define a few helper functions that are general
-in nature and may be used by other Elisp snippets of mine ([[#h:3fccfadf-22e9-457f-b9fd-ed1b48600d23][The =prot-common.el= library]]).
-Doing things this way ensures that I do not share the details about
-the accounts I set.
-
-At any rate, the format of ~notmuch-identities~ is like this:
+The format of ~notmuch-identities~ is like this:
 
 #+begin_example emacs-lisp
 (setq notmuch-identities '("Protesilaos <someone@somewhere.com>" "Prot <just-my-nickname@somewhere.com>"))
 #+end_example
 
-While the corresponding ~notmuch-fcc-dirs~ map those accounts to the
+While the corresponding ~notmuch-fcc-dirs~ maps those accounts to the
 relative path of their local sent mail folder (it is relative to the
 root of the directory that ~notmuch~ indexes, so something like
 =~/.mail/pub/Sent= needs to be written as =pub/Sent=). The data
@@ -10524,21 +10510,21 @@ structure looks like this:
         ("nickname@somewhere.com" . "nickname/Sent")))
 #+end_example
 
+That, however, depends on the actual directory structure. The above is
+true for ~mbsyns~ ([[#h:33151014-3621-4be6-9185-aacc34ee2d2c][Overview of my email setup (~mbsync~, ~msmtp~, mail indexer, and MUA)]]).
+Whereas ~lieer~ handles everything in a single directory, relying
+exclusively on tags to filter emails ([[#h:3b6f434c-a9c3-4bfa-8a40-157d7f00b99a][The GMail setup with ~lieer~ and ~notmuch~]]).
+
 Now the actual code I use:
 
 #+begin_src emacs-lisp :tangle "prot-emacs-modules/prot-emacs-notmuch.el" :mkdirp yes
 ;;; Account settings
 (prot-emacs-configure
-  (with-eval-after-load 'prot-common
-    (let ((prv (prot-common-auth-get-field "prv-gandi" :user))
-          (pub (prot-common-auth-get-field "pub-gandi" :user))
-          (inf (prot-common-auth-get-field "inf-gandi" :user))
-          (box (prot-common-auth-get-field "prot-gandi" :user)))
-      (setq notmuch-identities
-            (mapcar (lambda (str)
-                      (format "%s <%s>" user-full-name str))
-                    (list prv pub inf box))
-            notmuch-fcc-dirs `((".*" . "gandi/Sent"))))))
+  (setq notmuch-identities '("Protesilaos <prot@protesilaos.com>"))
+  (setq notmuch-always-prompt-for-sender (length> notmuch-identities 1))
+  (setq notmuch-fcc-dirs (if (executable-find "gmi") ; the lieer executable
+                             nil
+                           '((".*" . "gandi/Sent")))))
 #+end_src
 
 ***** The =prot-emacs-notmuch.el= section about the general user interface
@@ -10696,7 +10682,7 @@ incorporation in the subsequent section about setting up
           (".*" (notmuch-apply-face tag 'notmuch-tag-deleted)
            (concat "🚫" tag)))
         notmuch-tag-added-formats
-        '(("del" (notmuch-apply-face tag 'notmuch-tag-added)
+        '(("trash" (notmuch-apply-face tag 'notmuch-tag-added)
            (concat "💥" tag))
           (".*" (notmuch-apply-face tag 'notmuch-tag-added)
            (concat "🏷️" tag)))))
@@ -10724,7 +10710,6 @@ confirmation where needed.
   (setq notmuch-mua-hidden-headers nil)
   (setq notmuch-address-command 'internal)
   (setq notmuch-address-use-company nil)
-  (setq notmuch-always-prompt-for-sender t)
   (setq notmuch-mua-cite-function 'message-cite-original-without-signature)
   (setq notmuch-mua-reply-insert-header-p-function 'notmuch-show-reply-insert-header-p-never)
   (setq notmuch-mua-user-agent-function nil)
@@ -11441,20 +11426,23 @@ I keep this here in case I need to test the setup.
 :CUSTOM_ID: h:33151014-3621-4be6-9185-aacc34ee2d2c
 :END:
 
-I have a regular IMAP email setup. This is the protocol that allows
-the server to retain messages, which is of practical benefit for
-accessing mail on multiple machines.
+IMAP is the protocol that allows the server to retain messages and to
+copy them to all clients, such as the desktop and phone email apps.
+Standard IMAP relies on an authentication mechanism that involves the
+user's login credentials. Whereas the modern standard involves an
+additional mechanism known as OAuth2. This is used by email service
+providers such as GMail and Microsoft Outlook.
 
-A copy of my server's contents needs to be stored locally. This is
-valuable for backup purposes but also to remove old messages from the
-server where I no longer need them. Having all my mail locally also
+A copy of the server's contents can be stored locally. This is
+valuable for backup purposes but also to periodically remove old and
+unneeded messages from the server. Having all emails locally also
 provides the option to move to another email service provider by just
 syncing the local data to the new location while deleting the old one.
 More importantly though, local files can be indexed, granting us
 access to a powerful search mechanism (more below).
 
-The program that communicates with the server to store email locally
-is called ~mbsync~. For whatever reason, the system package is
+The standard program that communicates with the server to store email
+locally is called ~mbsync~. For whatever reason, the system package is
 ~isync~. This is true for Arch Linux and Debian. (I also heard it is
 the case with ~homebrew~, but please check.)
 
@@ -11533,6 +11521,8 @@ functionality, though from around the summer of 2024 I kept
 experiencing issues with my outgoing messages getting rejected as
 spam. I have since reverted to the more generic method that Emacs
 implements, which does not rely on ~msmtp~ ([[#h:c7c9815c-e259-4810-816a-9ebc1a146004][The =prot-emacs-email.el= settings for ~sendmail~ (SMTP)]]).
+
+[ Also see: [[#h:3b6f434c-a9c3-4bfa-8a40-157d7f00b99a][The GMail setup with ~lieer~ and ~notmuch~]]. ]
 
 This all sounds complex to anyone who expects email to be encapsulated
 in a single application. What we have here is the Unix paradigm in
@@ -11701,6 +11691,45 @@ passwordeval "gpg -q --for-your-eyes-only -d ~/.authinfo.gpg | awk -F ' ' '/gand
 # Set a default account (I copied from man msmtp)
 account default : gandi
 #+end_example
+
+**** The GMail setup with ~lieer~ and ~notmuch~
+:PROPERTIES:
+:CUSTOM_ID: h:3b6f434c-a9c3-4bfa-8a40-157d7f00b99a
+:END:
+
+[ This extends what I have explained in [[#h:33151014-3621-4be6-9185-aacc34ee2d2c][Overview of my email setup (~mbsync~ or ~lieer~, ~msmtp~, mail indexer, and MUA)]]. ]
+
+Email is essential to my work. I use it to communicate with people and
+organise my life. Every message I send must be delivered reliably and
+I should have no issues with me being flagged as a spam account. That
+used to be the case with my old email setup which circa 2024 got be
+blocklisted by a service known as Spamhaus.
+
+In late 2026 I decided to switch to a Google Workspace account. This
+gives me the option to still use my custom domain name while relying
+on what effectively is your typical GMail setup.
+
+Syncing emails locally is done with the ~lieer~ program while indexing
+is handled by ~notmuch~. I was already using the latter though ~lieer~
+is the new tool that replaces ~mbsync~.
+
+With ~lieer~ we connect to GMail using an OAuth2 authentication
+mechanism as opposed to typical IMAP. This is supposed to be more
+secure and thus preferable. Though it also involves more work on the
+user's side to configure the appropriate credentials.
+
+~lieer~ provides its own application key for connecting to GMail
+though I prefer to maintain my own. That is done via the Google Cloud
+interface: you register a new project and then get the relevant keys.
+
+Beside synchronisation back and forth, ~lieer~ can convert ~notmuch~
+tags to GMail labels. Those will be synced across devices and be
+available on the web interface as well. I do not really need this
+feature, though knowing it is available is a nice plus: I might have a
+good use for it.
+
+Beside those technicalities, the email experience inside of Emacs
+should be the same as what I had before.
 
 ** The =prot-emacs-web.el= module
 :PROPERTIES:
@@ -12170,7 +12199,7 @@ are handled by =prot-modeline.el=:
 (prot-emacs-configure
   (require 'prot-icons)
 
-  (setq prot-icons-style 'emoji) ; `alphabetic', `symbolic', or `emoji'
+  (setq prot-icons-style 'symbolic) ; `alphabetic', `symbolic', or `emoji'
 
   (prot-icons-dired-mode 1)
   (prot-icons-xref-mode 1)
@@ -13886,7 +13915,7 @@ More specifically, return the value of `prot-icons-alphabetic' or
   (let* ((name (tab-bar-tab-name-current))
          (buffer (get-buffer name))
          (mode (with-current-buffer buffer major-mode))
-         (icon (prot-icons-get-icon mode 'tab-bar-current)))
+         (icon (prot-icons-get-icon mode 'success)))
     (format "%s %s" icon name)))
 
 ;;;###autoload
@@ -15150,7 +15179,7 @@ Specific to the current window's mode line.")
   "Extensions for notmuch.el."
   :group 'notmuch)
 
-(defcustom prot-notmuch-delete-tag "del"
+(defcustom prot-notmuch-delete-tag "trash"
   "Single tag that applies to mail marked for deletion.
 This is used by `prot-notmuch-delete-mail'."
   :type 'string
