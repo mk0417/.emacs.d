@@ -1,0 +1,22 @@
+{
+    "name": "ty",
+    "languageId": "python",
+    "command": ["ty", "server"],
+    "initializationOptions": {
+        "logLevel": "error"
+    },
+    "support-single-file": true,
+    "settings": {
+        "ty": {
+            "disableLanguageServices": false,
+            "diagnosticMode": "off",
+            "inlayHints": {
+                "variableTypes": false,
+                "callArgumentNames": false
+            },
+            "completions": {
+                "autoImport": false
+            }
+        }
+    }
+}
