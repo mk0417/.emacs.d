@@ -145,7 +145,6 @@
    '("fh" . indent-rigidly-left-to-tab-stop)
    '("fi" . indent-region)
    '("fj" . gptel)
-   '("fk" . p-gpt-rewrite-english)
    '("fl" . indent-rigidly-right-to-tab-stop)
    '("fn" . consult-line)
    '("fr" . consult-ripgrep)
