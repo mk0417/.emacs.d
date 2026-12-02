@@ -11,6 +11,10 @@
     (with-temp-buffer
       (insert-file-contents "~/.ai_key/gemini-free.txt")
       (string-trim (buffer-string))))
+  (defvar p-groq-key
+    (with-temp-buffer
+      (insert-file-contents "~/.ai_key/groq-free.txt")
+      (string-trim (buffer-string))))
 
   (gptel-make-openai "OpenRouter"
     :host "openrouter.ai"
@@ -21,6 +25,12 @@
   (gptel-make-gemini "Gemini"
     :key p-gemini-key
     :stream t)
+  (gptel-make-openai "Groq"
+    :host "api.groq.com"
+    :endpoint "/openai/v1/chat/completions"
+    :stream t
+    :key p-groq-key
+    :models '(qwen/qwen3.8-27b))
 
   (setq gptel-directives
         (append
@@ -39,7 +49,7 @@
              providing the final answer.")
            (email
             . "Rewrite and improve the following email.
-              Return only the rewritten text and delete the original text.
+              Return only the rewritten text.
               Do not explain your changes."))
          gptel-directives))
 
@@ -61,6 +71,13 @@
     :description "Gemini"
     :backend "Gemini"
     :model 'gemini-flash-lite-latest
+    :system 'default
+    :stream t
+    :include-reasoning nil)
+  (gptel-make-preset 'qwen
+    :description "Qwen"
+    :backend "Groq"
+    :model 'qwen/qwen3.8-27b
     :system 'default
     :stream t
     :include-reasoning nil)
