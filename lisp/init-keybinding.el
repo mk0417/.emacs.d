@@ -147,6 +147,7 @@
    '("fj" . gptel)
    '("fl" . indent-rigidly-right-to-tab-stop)
    '("fn" . consult-line)
+   '("fo" . p-open-chatgpt-web)
    '("fr" . consult-ripgrep)
    '("fs" . save-buffer)
    '("fw" . mark-whole-buffer)

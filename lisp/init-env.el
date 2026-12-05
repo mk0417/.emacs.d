@@ -24,4 +24,14 @@
 (when (eq system-type 'darwin)
   (setq insert-directory-program "/opt/homebrew/bin/gls"))
 
+;; Browser env
+(add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/packages/egfx"))
+(add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/apps/egfx-browser"))
+(require 'egfx)
+(require 'egfx-browser)
+
+(defun p-open-chatgpt-web ()
+  (interactive)
+  (egfx-browser-open "https://chatgpt.com/"))
+
 (provide 'init-env)

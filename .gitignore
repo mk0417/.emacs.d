@@ -10,6 +10,7 @@
 /prot-lisp/*.elc
 /prot-lisp/.user-lisp-autoloads.el
 /clutch
+/egfx-browser
 .bookmarks.el
 .DS_Store
 custom.el
