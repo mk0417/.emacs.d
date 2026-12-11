@@ -8,10 +8,9 @@
     load_dotenv(Path('~/.env').expanduser())
     wrds_username = os.getenv('wrds_username')
     wrds_password = os.getenv('wrds_password')
-    uri = (
+    return (
         f'postgresql://{wrds_username}:{wrds_password}'
-        '@wrds-pgdata.wharton.upenn.edu:9737/wrds?sslmode=require')
-    return uri")
+        '@wrds-pgdata.wharton.upenn.edu:9737/wrds?sslmode=require')")
 
     ;; R WRDS
     ("rwrds"
