@@ -25,10 +25,15 @@
   (setq insert-directory-program "/opt/homebrew/bin/gls"))
 
 ;; Browser env
-(add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/packages/egfx"))
-(add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/apps/egfx-browser"))
-(require 'egfx)
-(require 'egfx-browser)
+(add-to-list 'package-archives '("egfx" . "https://emacs-gfx.github.io/packages/") t)
+
+(use-package egfx-browser
+  :ensure t)
+
+;; (add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/packages/egfx"))
+;; (add-to-list 'load-path (expand-file-name "~/Dropbox/emacs-gfx/apps/egfx-browser"))
+;; (require 'egfx)
+;; (require 'egfx-browser)
 
 (defun p-open-chatgpt-web ()
   (interactive)
