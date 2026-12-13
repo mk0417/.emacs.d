@@ -206,6 +206,8 @@
   (prot-emacs-install beframe)
   (require 'beframe)
 
+  (setq beframe-global-buffers '("\\*scratch\\*" "\\*Messages\\*" "\\*Backtrace\\*" rcirc-mode))
+
   ;; (setq beframe-functions-in-frames '(project-prompt-project-dir))
 
   (prot-emacs-keybind global-map

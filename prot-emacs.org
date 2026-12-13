@@ -786,6 +786,7 @@ either under version control or backed up to a flash drive.
 (setq make-backup-files nil)
 (setq backup-inhibited nil) ; Not sure if needed, given `make-backup-files'
 (setq create-lockfiles nil)
+(setq auto-save-default nil)
 #+end_src
 
 ** The =init.el= tweaks to make native compilation silent
@@ -7011,6 +7012,8 @@ screen real estate ([[#h:080aa291-95b4-4d54-8783-d156b13190e9][The =prot-emacs-e
   (prot-emacs-install beframe)
   (require 'beframe)
 
+  (setq beframe-global-buffers '("\\*scratch\\*" "\\*Messages\\*" "\\*Backtrace\\*" rcirc-mode))
+
   (setq beframe-functions-in-frames '(project-prompt-project-dir))
 
   (prot-emacs-keybind global-map
@@ -8765,7 +8768,7 @@ As for my workflow, here is an overview:
                ,(concat "* TODO %^{Title} %^g\n" without-time)
                :empty-lines 1)
               ("w" "Wishlist" entry
-               (file+olp file "All tasks" "Wishlist")
+               (file+headline ,file "Wishlist")
                ,(concat "* %^{Title} %^g\n" without-time)
                :empty-lines 1)
               ("·" "") ; HACK to get a divider
@@ -8779,11 +8782,11 @@ As for my workflow, here is an overview:
                :prepend t
                :empty-lines 1)
               ("p" "Prot Asks" entry
-               (file+headline ,file "Prot Asks")
+               (file+olp ,file "Meetings" "Prot Asks")
                ,(concat "* TODO %^{Title}\n" with-time)
                :empty-lines 1)
               ("v" "Video call" entry
-               (file+headline ,file "Video calls")
+               (file+olp ,file "Meetings" "Video calls")
                ,(concat "* TODO %^{Title}\n" with-time)
                :empty-lines 1))))))
 #+end_src
