@@ -1053,6 +1053,7 @@ attacks, which are really common these days.
     consult-denote
     cursory
     denote
+    denote-data
     denote-journal
     denote-markdown
     denote-merge
@@ -7376,9 +7377,22 @@ section of this file).
   (setq diff-advance-after-apply-hunk t)
   (setq diff-update-on-the-fly t)
   ;; The following are from Emacs 27.1
-  (setq diff-refine nil) ; I do it on demand, with my `agitate' package (more below)
+  (setq diff-refine nil)
   (setq diff-font-lock-prettify t) ; I think nil is better for patches, but let me try this for a while
-  (setq diff-font-lock-syntax nil))
+  (setq diff-font-lock-syntax nil)
+
+  (add-hook 'diff-mode-hook #'outline-minor-mode)
+
+  (with-eval-after-load 'diff-mode
+    (prot-emacs-keybind diff-read-only-map
+      "M-k" nil ; was `diff-hunk-kill'
+      "s" #'diff-split-hunk
+      "k" #'diff-hunk-kill
+      "K" #'diff-delete-other-hunks
+      "a" #'diff-apply-hunk
+      "r" #'diff-refine-hunk
+      "RET" #'diff-goto-source
+      "M-RET" #'diff-goto-old-source)))
 #+end_src
 
 *** The =prot-emacs-git.el= section about ~diff-hl~
@@ -9875,16 +9889,25 @@ facilities to rename files, regardless of file type.
 :CUSTOM_ID: h:313c94ab-2bb9-4a60-b52b-d3c172356a09
 :END:
 
-This is another package I have developed. It extends ~denote~ with a
-cache ([[#h:e86a66dc-7ef9-4f09-ad7e-946de2034e8d][The =prot-emacs-langs.el= settings for ~denote~ (notes and file-naming)]]).
-This speeds up all sorts of operations and makes it possible to
-integrate Denote with other software, such as to display a graph of
-connections between notes.
+An optional, in-memory cache that can speed up all sorts of Denote
+operations, such as for retrieving backlinks and finding the path to a
+given Denote identifier ([[#h:e86a66dc-7ef9-4f09-ad7e-946de2034e8d][The =prot-emacs-langs.el= settings for ~denote~ (notes and file-naming)]]).
 
-I am still developing the package. It looks really promising. I also
-have some surprise in the works, which I think lots of users will like.
+Enable ~denote-data-mode~ and the rest will happen in the background.
+Re-enable the mode if you ever need to rebuild the cache.
 
-+ Package name (GNU ELPA): ~denote-data~ (⚠️ Coming soon!)
+If you are happy with your current use of Denote, you do not need
+~denote-data~.
+
+This package can open up new possibilities for package developers. Its
+data can be used to display a graph or other visuals, to perform
+~completion-at-point-functions~, and more.
+
+~denote-data~ implements what is described in the manual of Denote
+about abstractions that can extend how Denote retrieves relevant data:
+<https://protesilaos.com/emacs/denote#h:175b3b5f-4490-4cb0-81d7-26652cf08e79>.
+
++ Package name (GNU ELPA): ~denote-data~
 + Git repository: <https://github.com/protesilaos/denote-data>
 + Backronym: DENOTE ... Data Assiduously Transferred Asynchronously.
 
@@ -9894,6 +9917,25 @@ have some surprise in the works, which I think lots of users will like.
   (prot-emacs-install-vc denote-data "https://github.com/protesilaos/denote-data.git")
 
   (denote-data-mode 1))
+#+end_src
+
+**** The =prot-emacs-langs.el= extension for a Denote and more (~denote-graph~)
+:PROPERTIES:
+:CUSTOM_ID: h:47f7f3dc-ad58-4b94-b31f-e13cca85c030
+:END:
+
+The ~denote-graph~ package by AAjakh implements a much-requested set
+of features for Denote. Chief among them is a fully interactive graph
+which displays connections between files. This is done with the
+command ~denote-graph-open~, which opens a new browser tab.
+Connections between files can also be explored with the commands
+~denote-graph-tree-browse~ and ~denote-graph-tree-view~. The reformer
+relies on the minibuffer, while the latter puts is contents in a
+standalone buffer.
+
+#+begin_src emacs-lisp :tangle "prot-emacs-modules/prot-emacs-langs.el"
+(prot-emacs-configure
+ (prot-emacs-install-vc denote-graph "https://github.com/aajakh/denote-graph.git"))
 #+end_src
 
 **** The =prot-emacs-langs.el= integration between Consult and Denote (~consult-denote~)
