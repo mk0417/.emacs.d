@@ -253,9 +253,19 @@
 
 ;;; Cache for Denote (`denote-data')
 (prot-emacs-configure
-  (prot-emacs-install-vc denote-data "https://github.com/protesilaos/denote-data.git")
+  (prot-emacs-install denote-data)
 
   (denote-data-mode 1))
+
+;;; `completion-at-point-functions' for Denote
+(prot-emacs-configure
+  (prot-emacs-install-vc denote-completion "https://github.com/protesilaos/denote-completion.git")
+
+  (defun prot/denote-completion-setup ()
+    (when (derived-mode-p 'text-mode)
+      (add-hook 'completion-at-point-functions #'denote-completion-link nil t)))
+
+  (add-hook 'text-mode-hook #'prot/denote-completion-setup 100))
 
 (prot-emacs-configure
   (prot-emacs-install-vc denote-graph "https://github.com/aajakh/denote-graph.git"))
